@@ -9,7 +9,7 @@ declare(strict_types=1);
  *
  * @author        Michael Tröger <micha@nall-chan.net>
  * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
  * @version       5.21
  */
@@ -41,22 +41,32 @@ class ELROSwitchGen extends ELROBase
      */
     protected function GetAddress(): string
     {
-        $on = trim($this->ReadPropertyString('CodeOn'));
-        $this->on = $this->ToHex($on);
-        $off = trim($this->ReadPropertyString('CodeOff'));
-        $this->off = $this->ToHex($off);
+        // Das Formular erlaubt auch ein kleines 'f', die Umrechnung kennt nur Großbuchstaben.
+        $Address = strtoupper(trim($this->ReadPropertyString('Code')));
+        $On = strtoupper(trim($this->ReadPropertyString('CodeOn')));
+        $Off = strtoupper(trim($this->ReadPropertyString('CodeOff')));
+        if (!preg_match('/^[01F]{10}$/', $Address)
+            || !preg_match('/^[01F]{2}$/', $On)
+            || !preg_match('/^[01F]{2}$/', $Off)) {
+            return '';
+        }
+        $this->on = $this->ToHex($On);
+        $this->off = $this->ToHex($Off);
         $Target = '';
-        $Address = trim($this->ReadPropertyString('Code'));
         for ($index = 0; $index < strlen($Address); $index = $index + 2) {
-            $Target .= $this->ToHex($Address[$index] . $Address[$index + 1]);
+            $Target .= $this->ToHex(substr($Address, $index, 2));
         }
         return $Target;
     }
 
     /**
      * Liefert den Hex-Code von einem Intertechno Code.
+     *
+     * @param string $Char Zwei Zeichen aus '0', '1' und 'F' (vorher geprüft).
+     *
+     * @return string Hex-Zeichen oder Leerstring bei unbekanntem Paar.
      */
-    private function ToHex($Char): string
+    private function ToHex(string $Char): string
     {
         switch ($Char) {
             case '00':
@@ -78,6 +88,7 @@ class ELROSwitchGen extends ELROBase
             case '11':
                 return 'F';
         }
+        return '';
     }
 }
 

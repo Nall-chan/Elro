@@ -8,8 +8,10 @@
             "Repeat code": "Sende-Zyklen",
             "Instance has no active parent instance!": "Fehler keine aktive Parent Instanz!",
             "Error on transmit!": "Fehler beim Senden!",
+            "Invalid address configuration!": "Ungültige Adresskonfiguration!",
+            "Invalid code: Only '0', '1' and 'F' are allowed (address 10 chars, ON/OFF 2 chars).": "Ungültiger Code: Nur '0', '1' und 'F' sind erlaubt (Adresse 10 Zeichen, ON/OFF 2 Zeichen).",
             "Invalid Ident.": "Ungültiger Ident.",
-            "This module is free for non-commercial use,\r\nDonations in support of the author are accepted here:": "Dieses Modul ist für die nicht kommerzielle Nutzung kostenlos,\r\nSchenkungen als Unterstützung für den Autor werden hier akzeptiert:"
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:"
         }
     }
 }

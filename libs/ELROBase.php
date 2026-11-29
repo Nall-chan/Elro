@@ -9,7 +9,7 @@ declare(strict_types=1);
  *
  * @author        Michael Tröger <micha@nall-chan.net>
  * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
  * @version       5.21
  */
@@ -20,6 +20,9 @@ declare(strict_types=1);
  */
 abstract class ELROBase extends IPSModuleStrict
 {
+    /** Instanzstatus: Adresse bzw. Code ungültig. */
+    protected const StatusInvalidAddress = IS_EBASE + 1;
+
     protected string $on;
     protected string $off;
     protected string $Address;
@@ -51,6 +54,13 @@ abstract class ELROBase extends IPSModuleStrict
         parent::ApplyChanges();
         $this->SetReceiveDataFilter('.9999999999.');
         $Address = $this->GetAddress();
+        if ($Address === '') {
+            // Ungültige Konfiguration: Senden wird in SendSwitch verweigert.
+            $this->SetSummary('');
+            $this->SetStatus(self::StatusInvalidAddress);
+            return;
+        }
+        $this->SetStatus(IS_ACTIVE);
         $bin = '';
         for ($index = 0; $index < strlen($Address); $index++) {
             switch ($Address[$index]) {
@@ -94,11 +104,10 @@ abstract class ELROBase extends IPSModuleStrict
     public function RequestAction(string $Ident, mixed $Value): void
     {
         if ($Ident == 'STATE') {
-            $this->SendSwitch($Value);
+            $this->SendSwitch((bool) $Value);
             return;
         }
-        trigger_error($this->Translate('Invalid Ident.'), E_USER_NOTICE);
-        return;
+        echo $this->Translate('Invalid Ident.') . PHP_EOL;
     }
 
     //################# PUBLIC
@@ -109,22 +118,21 @@ abstract class ELROBase extends IPSModuleStrict
     public function SendSwitch(bool $State): bool
     {
         if (!$this->HasActiveParent()) {
-            trigger_error($this->Translate('Instance has no active parent instance!'), E_USER_NOTICE);
-        } else {
-            $this->Address = $this->GetAddress();
-            if ($State) {
-                $SendState = $this->on;
-            } else {
-                $SendState = $this->off;
-            }
-            if ($this->DoSend($SendState)) {
-                $this->SetValue('STATE', $State);
-                return true;
-            } else {
-                trigger_error($this->Translate('Error on transmit!'), E_USER_NOTICE);
-            }
+            echo $this->Translate('Instance has no active parent instance!') . PHP_EOL;
+            return false;
         }
-        return false;
+        $this->Address = $this->GetAddress();
+        if ($this->Address === '') {
+            echo $this->Translate('Invalid address configuration!') . PHP_EOL;
+            return false;
+        }
+        $SendState = $State ? $this->on : $this->off;
+        if (!$this->DoSend($SendState)) {
+            echo $this->Translate('Error on transmit!') . PHP_EOL;
+            return false;
+        }
+        $this->SetValue('STATE', $State);
+        return true;
     }
 
     //################# PRIVATE
@@ -162,6 +170,8 @@ abstract class ELROBase extends IPSModuleStrict
      * Liefert die Adresse des Aktor im Hex-Format.
      *
      * @abstract
+     *
+     * @return string Adresse oder Leerstring bei ungültiger Konfiguration.
      */
     abstract protected function GetAddress(): string;
 }
