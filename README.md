@@ -69,6 +69,19 @@ Der Stick beherrscht mehrere Funkprotokolle. Die Library nutzt zwei davon:
 
 Die Geräte-Instanzen schlagen beim Anlegen die HID-Instanz als übergeordnete Instanz vor. Mehrere Aktoren können sich eine HID-Instanz teilen.
 
+**Welches Modul passt zu meinem Gerät?**  
+Baugleiche 433-MHz-Aktoren werden unter vielen Namen verkauft. Entscheidend ist daher, wie die Adresse am Gerät eingestellt wird:
+
+| Am Gerät                                                    | Modul                                                                  |
+| :---------------------------------------------------------- | :--------------------------------------------------------------------- |
+| 10 DIP-Schalter                                             | [ELRO Schalter (DIP)](ELROSwitchDIP/)                                  |
+| Zwei Drehschalter: Buchstabe A–P und Zahl 1–16              | [AB600 / Intertechno Schalter (RS)](ELROSwitchRS/)                     |
+| Zwei Drehschalter: römische Ziffer I–IV und Ziffer 1–4      | [FLS 100 Schalter (RS)](ELROSwitchRS2/)                                |
+| Zwei Drehschalter: Buchstabe A–D und Ziffer 1–3             | [REV Schalter (RS)](ELROSwitchRS3/)                                    |
+| Intertechno-Code bekannt (z. B. aus einem Mitschnitt)       | [Intertechno Generic](ELROSwitchGen/)                                  |
+| Keine Schalter, nur Anlerntaste (selbstlernend)             | Zuerst eine DIP- oder Drehschalter-Instanz (siehe unten), danach [ELRO Schalter (selbstlernend)](ELROSwitchAnBan/) |
+| Selbstlernender Dimmer                                      | [ELRO Dimmer (selbstlernend)](ELRODimmerAnBan/)                        |
+
 **Selbstlernende Aktoren mit DIP- oder Drehschalter-Instanzen:**  
 Viele selbstlernende Aktoren verstehen auch den Intertechno-Code. Dazu eine DIP- oder Drehschalter-Instanz mit einer ausgedachten Adresse anlegen, den Aktor in den Anlernmodus versetzen und ihn in Symcon einmal ein- und ausschalten. Funktioniert das nicht, mit einem anderen Instanz-Typ oder dem Modul für selbstlernende Aktoren wiederholen.
 
