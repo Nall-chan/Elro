@@ -1,7 +1,10 @@
 {
     "translations": {
         "de": {
-            "Self-learning device: Choose a device code not used by any other device, put the device into learning mode and switch it on once.": "Selbstlernendes Gerät: Einen Gerätecode wählen, den kein anderes Gerät nutzt, das Gerät in den Anlernmodus versetzen und einmal einschalten.",
+            "Teaching a self-learning device:": "Selbstlernendes Gerät anlernen:",
+            "1. Choose a device code not used by any other device.": "1. Einen Gerätecode wählen, den kein anderes Gerät nutzt.",
+            "2. Put the device into learning mode.": "2. Das Gerät in den Anlernmodus versetzen.",
+            "3. Switch it on once.": "3. Einmal einschalten.",
             "Device code": "Gerätecode",
             "Repeat code": "Sende-Zyklen",
             "State": "Status",

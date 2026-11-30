@@ -2,7 +2,20 @@
     "elements": [
         {
             "type": "Label",
-            "caption": "Self-learning device: Choose a device code not used by any other device, put the device into learning mode and switch it on once."
+            "caption": "Teaching a self-learning device:",
+            "bold": true
+        },
+        {
+            "type": "Label",
+            "caption": "1. Choose a device code not used by any other device."
+        },
+        {
+            "type": "Label",
+            "caption": "2. Put the device into learning mode."
+        },
+        {
+            "type": "Label",
+            "caption": "3. Switch it on once."
         },
         {
             "type": "NumberSpinner",
