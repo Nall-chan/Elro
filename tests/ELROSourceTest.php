@@ -62,19 +62,31 @@ class ELROSourceTest extends TestCase
      */
     public function testAllTextsAreTranslated(): void
     {
-        $BaseFile = __DIR__ . '/../libs/ELROBase.php';
-        $BaseTexts = array_merge($this->translateCalls($BaseFile), $this->variableNames($BaseFile));
+        $BaseTexts = $this->translateCalls(__DIR__ . '/../libs/ELROBase.php');
         foreach (self::Modules as $Module) {
             $Folder = __DIR__ . '/../' . $Module;
             $Locale = json_decode(file_get_contents($Folder . '/locale.json'), true)['translations']['de'];
             $Texts = array_merge(
                 $BaseTexts,
                 $this->translateCalls($Folder . '/module.php'),
-                $this->variableNames($Folder . '/module.php'),
                 $this->formCaptions($Folder . '/form.json')
             );
             foreach (array_unique($Texts) as $Text) {
                 $this->assertArrayHasKey($Text, $Locale, $Module);
+            }
+        }
+    }
+
+    /**
+     * RegisterVariable… speichert den Namen unverändert. Er muss deshalb per $this->Translate('…') übergeben werden,
+     * sonst heißen neue Variablen englisch (live festgestellt, Symcon 9.1).
+     */
+    public function testVariableNamesUseTranslate(): void
+    {
+        foreach ($this->sourceFiles() as $File) {
+            preg_match_all('/RegisterVariable\\w+\\([^,]+,\\s*([^,]+),/', file_get_contents($File), $Matches);
+            foreach ($Matches[1] as $Name) {
+                $this->assertMatchesRegularExpression("/^\\\$this->Translate\\('/", trim($Name), basename(dirname($File)) . '/' . basename($File));
             }
         }
     }
@@ -97,17 +109,6 @@ class ELROSourceTest extends TestCase
     private function translateCalls(string $File): array
     {
         preg_match_all("/Translate\\('((?:[^'\\\\]|\\\\.)*)'\\)/", file_get_contents($File), $Matches);
-        return $Matches[1];
-    }
-
-    /**
-     * Namen der Statusvariablen aus RegisterVariable…(Ident, 'Name', …).
-     *
-     * @return string[]
-     */
-    private function variableNames(string $File): array
-    {
-        preg_match_all("/RegisterVariable\\w+\\([^,]+,\\s*'([^']+)'/", file_get_contents($File), $Matches);
         return $Matches[1];
     }
 

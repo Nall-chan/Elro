@@ -30,7 +30,7 @@ class ELRODimmerAnBan extends ELROAnBan
     public function Create(): void
     {
         parent::Create();
-        $this->RegisterVariableInteger(ELROVariable::Intensity, 'Intensity', [
+        $this->RegisterVariableInteger(ELROVariable::Intensity, $this->Translate('Intensity'), [
             'PRESENTATION' => VARIABLE_PRESENTATION_SLIDER,
             'MIN'          => 0,
             'MAX'          => 100,

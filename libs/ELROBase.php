@@ -49,7 +49,7 @@ abstract class ELROBase extends IPSModuleStrict
     {
         parent::Create();
         $this->RegisterPropertyInteger(ELROProperty::Repeat, 2);
-        $this->RegisterVariableBoolean(ELROVariable::State, 'State', [
+        $this->RegisterVariableBoolean(ELROVariable::State, $this->Translate('State'), [
             'USE_ICON_FALSE' => false,
             'GLOW_COLOR'     => 16771899,
             'GLOW_INTENSITY' => 50,
