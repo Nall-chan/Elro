@@ -8,19 +8,19 @@
             "name": "Code",
             "type": "ValidationTextBox",
             "validate": "^[01Ff]{10}$",
-            "caption": "Intertechno Code (10 chars of '0', '1' and 'F'"
+            "caption": "Intertechno Code (10 chars of '0', '1' and 'F')"
         },
         {
             "name": "CodeOn",
             "type": "ValidationTextBox",
             "validate": "^[01Ff]{2}$",
-            "caption": "ON Code (2 chars of '0', '1' and 'F'"
+            "caption": "ON Code (2 chars of '0', '1' and 'F')"
         },
         {
             "name": "CodeOff",
             "type": "ValidationTextBox",
             "validate": "^[01Ff]{2}$",
-            "caption": "OFF Code (2 chars of '0', '1' and 'F'"
+            "caption": "OFF Code (2 chars of '0', '1' and 'F')"
         },
         {
             "name": "Repeat",

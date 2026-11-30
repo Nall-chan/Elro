@@ -1,187 +1,181 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Module Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FNall-chan%2FElro%2Frefs%2Fheads%2Fmaster%2Flibrary.json&query=%24.version&label=Modul%20Version&color=blue)]()
 [![Symcon Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FNall-chan%2FElro%2Frefs%2Fheads%2Fmaster%2Flibrary.json&query=%24.compatibility.version&suffix=%3E&label=Symcon%20Version&color=green)](https://www.symcon.de/de/service/dokumentation/installation/migrationen/v80-v81-q3-2025/)  
-[![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#9-lizenz)
-[![Check Style](https://github.com/Nall-chan/Elro/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/Elro/actions) [![Run Tests](https://github.com/Nall-chan/Elro/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/Elro/actions)  
-[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](#7-spenden)
-[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](#7-spenden)  
+[![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#6-lizenz)
+[![Check Style](https://github.com/Nall-chan/Elro/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/Elro/actions)
+[![Run Tests](https://github.com/Nall-chan/Elro/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/Elro/actions)  
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](#3-spenden)
+[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](#3-spenden)  
 
-# Elro <!-- omit in toc -->  
+# ELRO <!-- omit in toc -->
 
-Symcon Modul für den ELRO HE853 / AB600 USB-Stick (433MHz-Geräte)  
+Symcon-Library für den USB-Stick ELRO HE853 bzw. AB600 zum Schalten und Dimmen von 433-MHz-Funkaktoren.  
 
-## Inhaltsverzeichnis <!-- omit in toc -->  
+## Inhaltsverzeichnis <!-- omit in toc -->
 
 - [1. Funktionsumfang](#1-funktionsumfang)
+- [Vorbemerkungen](#vorbemerkungen)
+  - [Zur Library](#zur-library)
+  - [Zur Integration von Geräten](#zur-integration-von-geräten)
 - [2. Voraussetzungen](#2-voraussetzungen)
 - [3. Software-Installation](#3-software-installation)
-- [4. Einrichten der Instanzen in IPS](#4-einrichten-der-instanzen-in-ips)
-- [5. PHP-Befehlsreferenz](#5-php-befehlsreferenz)
-- [6. Parameter / Modul-Infos](#6-parameter--modul-infos)
-- [7. Spenden](#7-spenden)
-- [8. Changelog](#8-changelog)
-- [9. Lizenz](#9-lizenz)
+- [4. Enthaltene Module](#4-enthaltene-module)
+  - [ELRO Schalter (DIP)](#elro-schalter-dip)
+  - [AB600 / Intertechno Schalter (RS)](#ab600--intertechno-schalter-rs)
+  - [FLS 100 Schalter (RS)](#fls-100-schalter-rs)
+  - [REV Schalter (RS)](#rev-schalter-rs)
+  - [Intertechno Generic](#intertechno-generic)
+  - [ELRO Schalter (selbstlernend)](#elro-schalter-selbstlernend)
+  - [ELRO Dimmer (selbstlernend)](#elro-dimmer-selbstlernend)
+- [5. Anhang](#5-anhang)
+  - [1. GUID der Module](#1-guid-der-module)
+  - [2. Changelog](#2-changelog)
+  - [3. Spenden](#3-spenden)
+- [6. Lizenz](#6-lizenz)
 
 ## 1. Funktionsumfang
 
-   Direkte Unterstützung des ELRO HE853 / AB600 USB-Stick um Aktoren auf Basis von 433Mhz zu steuern.  
-   Es werden aktuell folgende Schaltaktoren unterstützt:  
-    - ELRO (und baugleiche) mit DIP-Schaltern  
-    - Intertechno  
-    - REV und FLS 100 mit Dreh-Schaltern (RS => Rotary Switch)  
-    - Selbstlernende Geräte div. Hersteller/Marken  
-    - Sowie alle Geräte wo der 'Code' bekannt ist über die Generic Instanz.  
+Direkte Anbindung des USB-Sticks ELRO HE853 bzw. AB600 an Symcon, um 433-MHz-Aktoren zu steuern:
 
-   Achtung diese Systeme bieten KEIN Rückmeldung der Aktoren.  
-   Aktuell werden nur Schaltaktoren unterstützt.  
+- ELRO (und baugleiche) Schaltaktoren mit DIP-Schaltern
+- Intertechno, REV und FLS 100 Schaltaktoren mit Drehschaltern (RS = Rotary Switch)
+- Schaltaktoren, deren Intertechno-Code bekannt ist (Generic)
+- Selbstlernende ELRO / Home Easy Schaltaktoren und Dimmer
+
+## Vorbemerkungen
+
+### Zur Library
+
+Der Stick sendet nur, er empfängt keine Rückmeldung der Aktoren. Die Statusvariablen zeigen deshalb den zuletzt gesendeten Befehl und nicht den tatsächlichen Zustand des Aktors. Schaltet jemand den Aktor per Fernbedienung oder direkt am Gerät, bekommt Symcon das nicht mit.
+
+Der Stick wiederholt jedes Telegramm selbst mehrfach und ist dabei je nach Protokoll etwa 0,3 bis 0,7 Sekunden beschäftigt. Die Statusvariable wechselt daher erst, wenn der Stick mutmaßlich fertig gesendet hat.
+
+Der Stick beherrscht mehrere Funkprotokolle. Die Library nutzt zwei davon:
+
+- **Intertechno-Code** für Aktoren mit DIP- oder Drehschaltern und für Intertechno Generic.
+- **AnBan** für selbstlernende ELRO / Home Easy Aktoren und Dimmer.
+
+> [!NOTE]
+> Die Module für selbstlernende Aktoren und Dimmer sind aus der Hersteller-Software des Sticks abgeleitet und noch nicht mit einem echten Gerät getestet.
+
+### Zur Integration von Geräten
+
+**USB-Stick einrichten:**
+
+1. Stick an dem System anschließen, auf dem Symcon läuft.
+2. Im Objektbaum über `Objekt hinzufügen` → `Instanz hinzufügen` eine Instanz vom Typ [`HID`](https://www.symcon.de/en/service/documentation/module-reference/io/hid/) anlegen.
+3. In der Konfiguration der HID-Instanz den USB-Stick auswählen (er meldet sich als `ABLOCK: CK?RFController[…]`) und `HID Gerät öffnen` aktivieren.
+4. Übernehmen.
+
+Die Geräte-Instanzen schlagen beim Anlegen die HID-Instanz als übergeordnete Instanz vor. Mehrere Aktoren können sich eine HID-Instanz teilen.
+
+**Selbstlernende Aktoren mit DIP- oder Drehschalter-Instanzen:**  
+Viele selbstlernende Aktoren verstehen auch den Intertechno-Code. Dazu eine DIP- oder Drehschalter-Instanz mit einer ausgedachten Adresse anlegen, den Aktor in den Anlernmodus versetzen und ihn in Symcon einmal ein- und ausschalten. Funktioniert das nicht, mit einem anderen Instanz-Typ oder dem Modul für selbstlernende Aktoren wiederholen.
 
 ## 2. Voraussetzungen
 
-- Symcon 9.0 oder neuer  
-- Der USB-Stick HE853 bzw. AB600 von Elro  
-- Ein nicht belegter USB-Anschluss an dem System, wo IPS betrieben wird  
+- Symcon 9.0 oder neuer
+- USB-Stick ELRO HE853 bzw. AB600
+- Ein freier USB-Anschluss an dem System, auf dem Symcon läuft
 
 ## 3. Software-Installation
 
-  Über den 'Module-Store' in Symcon das Modul 'ELRO' hinzufügen.  
-   ![Module-Store](imgs/install.png)  
+Über den Module Store in Symcon die Library `ELRO` hinzufügen.  
 
-## 4. Einrichten der Instanzen in IPS
+![Module Store](imgs/install.png)
 
-   **Einrichtung USB-Stick:**  
-    - Stick anschließen.  
-    - Im Objektbaum über Objekt hinzufügen -> Instanz hinzufügen wählen.  
-    - Den Haken 'Alle Module zeigen' setzten.  
-    - Unter System '(I/O)' auswählen und ein 'HID' hinzufügen.  
-    - Im sich öffnenden Konfigurationsdialog zuerst 'HID Gerät öffnen' wählen und als Gerät den USB-Stick (ABLOCK: CK?RFController[....]) auswählen.  
-    - Übernehmen und Reiter schließen.  
+## 4. Enthaltene Module
 
-   **Einrichtung Funksteckdose in IPS:**  
-    - Im Objektbaum über Objekt hinzufügen -> Instanz hinzufügen wählen.  
-    - Unter System 'ELRO' auswählen und das passende Gerät hinzufügen.  
-    - Im sich öffnenden Konfigurationsdialog zuerst unten die korrekte Übergeordnete Instanz (Die HID-Instanz mit dem USB-Stick) auswählen.  
-    - Anschließend noch die Einstellungen entsprechen dem des Empfängers einstellen und speichern. ('Self-Learning' Geräte siehe weiter unten.).  
-    - Das mit allen Geräten wiederholen, Geräte welche immer zusammen geschaltet werden, können die gleichen DIP/RS-Einstellungen verwenden!  
+Alle Geräte-Module stehen beim Anlegen einer Instanz unter dem Hersteller `ELRO` bzw. über den Schnellfilter `ELRO`.
 
-   Die StatusVariable 'STATE' ist dem Standardprofil ~Switch zugeteilt, und über die eingebaute Standardaktion auch sofort vom WebFront aus schaltbar.
+![Instanz hinzufügen](imgs/create.png)
 
-   **'Self-Learning'-Geräte:**  
-    - Erst in IPS die Instanz anlegen und mit eine ausgedachten DIP/RS Adresse einrichten.  
-    - Anschließend Gerät in den Anlernmodus versetzen.  
-    - Jetzt z.B. im WebFront das entsprechende Gerät einmal EIN- und AUS-Schalten.  
-    - Das Gerät sollte den Anlernmodus automatisch verlassen haben, und sich jetzt steuern lassen.  
-    - Wenn es nicht funktioniert hat, einfach mit einem anderen Typ von Instanz wiederholen.  
+### [ELRO Schalter (DIP)](ELROSwitchDIP/)
 
-   **Intertechno Generic:**  
-    - Der Code ist immer 10stellig bestehend aus 0 1 oder F einzutragen.  
-    - Für ON und OFF immer zweistellig.  
-    - Codes: [Intertechno Code Berechnung](https://wiki.fhem.de/wiki/Intertechno_Code_Berechnung)  
+Schaltaktoren von ELRO und baugleiche Geräte, deren Adresse über 10 DIP-Schalter eingestellt wird.
 
-## 5. PHP-Befehlsreferenz
+### [AB600 / Intertechno Schalter (RS)](ELROSwitchRS/)
 
-```php
-    boolean ELRO_SendSwitch(integer $InstanceID, boolean $State);
-```  
+Schaltaktoren von Intertechno und das ELRO AB600-System mit zwei Drehschaltern (Buchstabe A–P, Zahl 1–16).
 
-   **Beispiele:**  
+### [FLS 100 Schalter (RS)](ELROSwitchRS2/)
 
-```php
-    // Einschalten, bei Fehler Warnung ausgeben.  
-    ELRO_SendSwitch(54727 /*[Hardware\ELRO DIP]*/ ,true);
+Schaltaktoren vom Typ FLS 100 mit zwei Drehschaltern (römische Ziffer I–IV, Ziffer 1–4).
 
-    // Ausschalten mit Abfrage ob Befehl erfolgreich abgesetzt werden konnte
-    if (!@ELRO_SendSwitch(54727 /*[Hardware\ELRO DIP]*/ ,false)) die ("Konnte nicht einschalten.");
-```
+### [REV Schalter (RS)](ELROSwitchRS3/)
 
-## 6. Parameter / Modul-Infos
+Schaltaktoren von REV mit zwei Drehschaltern (Buchstabe A–D, Ziffer 1–3).
 
-**GUID:**  
-GUID der Instanzen (z.B. wenn Instanz per PHP angelegt werden soll):  
+### [Intertechno Generic](ELROSwitchGen/)
 
-|               Device               |                  GUID                  |
-| :--------------------------------: | :------------------------------------: |
-|        ELRO  Schalter (DIP)        | {49575274-BD5B-4FE1-AF7B-D98F2566BFE0} |
-| AB600 / Intertechno  Schalter (RS) | {4334935A-A711-45F8-AE9D-FED61A118ABF} |
-|       FLS 100 Schalter (RS)        | {006FF555-940D-40DE-B9B5-CDBE22C0828D} |
-|         REV Schalter (RS)          | {7AC6EBE8-8AC9-43F8-930F-0813D10F52C2} |
-|        Intertechno Generic         | {C336B7C1-0F32-4601-B5ED-376546FC1779} |
+Schaltaktoren, deren Intertechno-Code bekannt ist: Adresse sowie EIN- und AUS-Code werden direkt eingetragen.
 
-**Eigenschaften von ELRO  Schalter (DIP) :**  
+### [ELRO Schalter (selbstlernend)](ELROSwitchAnBan/)
 
-| Eigenschaft |   Typ   | Standardwert |                 Funktion                 |
-| :---------: | :-----: | :----------: | :--------------------------------------: |
-|    Bit9     | boolean |    false     |              Dip-Schalter 1              |
-|    Bit8     | boolean |    false     |              Dip-Schalter 2              |
-|    Bit7     | boolean |    false     |              Dip-Schalter 3              |
-|    Bit6     | boolean |    false     |              Dip-Schalter 4              |
-|    Bit5     | boolean |    false     |              Dip-Schalter 5              |
-|    Bit4     | boolean |    false     |              Dip-Schalter A              |
-|    Bit3     | boolean |    false     |              Dip-Schalter B              |
-|    Bit2     | boolean |    false     |              Dip-Schalter C              |
-|    Bit1     | boolean |    false     |              Dip-Schalter D              |
-|    Bit0     | boolean |    false     |              Dip-Schalter E              |
-|   Repeat    | integer |      2       | Anzahl wie häufig der Code gesendet wird |
+Selbstlernende Schaltaktoren von ELRO / Home Easy (Protokoll AnBan). Der Aktor lernt einen frei gewählten Gerätecode.
 
-**Eigenschaften von AB600 / Intertechno  Schalter (RS) :**  
+### [ELRO Dimmer (selbstlernend)](ELRODimmerAnBan/)
 
-| Eigenschaft |   Typ   | Standardwert |                 Funktion                 |
-| :---------: | :-----: | :----------: | :--------------------------------------: |
-|   CharAdr   | string  |      00      |         Rotary-Switch Buchstabe          |
-|   ByteAdr   | string  |      00      |            Rotary-Switch Zahl            |
-|   Repeat    | integer |      2       | Anzahl wie häufig der Code gesendet wird |
+Selbstlernende Dimmer von ELRO / Home Easy (Protokoll AnBan) mit 8 Helligkeitsstufen.
 
-**Eigenschaften von FLS 100 Schalter (RS) :**  
+## 5. Anhang
 
-| Eigenschaft |   Typ   | Standardwert |                 Funktion                 |
-| :---------: | :-----: | :----------: | :--------------------------------------: |
-|   CharAdr   | string  |      15      |      Rotary-Switch Römische Ziffer       |
-|   ByteAdr   | string  |      15      |            Rotary-Switch Zahl            |
-|   Repeat    | integer |      2       | Anzahl wie häufig der Code gesendet wird |
+### 1. GUID der Module
 
-**Eigenschaften von REV Schalter (RS) :**  
+| Modul                             | Typ   | GUID                                   |
+| :-------------------------------- | :---- | :------------------------------------- |
+| ELRO Schalter (DIP)               | Gerät | {49575274-BD5B-4FE1-AF7B-D98F2566BFE0} |
+| AB600 / Intertechno Schalter (RS) | Gerät | {4334935A-A711-45F8-AE9D-FED61A118ABF} |
+| FLS 100 Schalter (RS)             | Gerät | {006FF555-940D-40DE-B9B5-CDBE22C0828D} |
+| REV Schalter (RS)                 | Gerät | {7AC6EBE8-8AC9-43F8-930F-0813D10F52C2} |
+| Intertechno Generic               | Gerät | {C336B7C1-0F32-4601-B5ED-376546FC1779} |
+| ELRO Schalter (selbstlernend)     | Gerät | {119601F9-8F64-43C0-9414-5F29A9CDDF9A} |
+| ELRO Dimmer (selbstlernend)       | Gerät | {1DC3DF3B-F89A-4DF6-B4EF-BED02201C556} |
 
-| Eigenschaft |   Typ   | Standardwert |                 Funktion                 |
-| :---------: | :-----: | :----------: | :--------------------------------------: |
-|   CharAdr   | string  |      D5      |         Rotary-Switch Buchstabe          |
-|   ByteAdr   | string  |      D4      |            Rotary-Switch Zahl            |
-|   Repeat    | integer |      2       | Anzahl wie häufig der Code gesendet wird |
+### 2. Changelog
 
-**Eigenschaften von Intertechno Generic :**  
+**Version 6.00:**  
 
-| Eigenschaft |   Typ   | Standardwert |                 Funktion                 |
-| :---------: | :-----: | :----------: | :--------------------------------------: |
-|    Code     | string  |              |     Adresse bestehend aus 0, 1 und F     |
-|   CodeOn    | string  |              |    An-Befehl bestehend aus 0, 1 und F    |
-|   CodeOff   | string  |              |   Aus-Befehl bestehend aus 0, 1 und F    |
-|   Repeat    | integer |      2       | Anzahl wie häufig der Code gesendet wird |
+> [!IMPORTANT]
+>
+> - Benötigt Symcon 9.0 oder neuer.
+> - Die Statusvariable wechselt erst, wenn der Stick mutmaßlich fertig gesendet hat (je Sende-Zyklus ca. 0,7 Sekunden bzw. 0,3 Sekunden bei selbstlernenden Aktoren). Skripte, die direkt nach `ELRO_SendSwitch` den Wert der Statusvariable lesen, erhalten noch den alten Zustand. `ELRO_SendSwitch` liefert weiterhin sofort `true` bzw. `false`.
 
-## 7. Spenden
-  
-  Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+**Neue Module:**  
 
-  PayPal:  
-[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
+- [ELRO Schalter (selbstlernend)](ELROSwitchAnBan/): Selbstlernende Schaltaktoren von ELRO / Home Easy.  
+- [ELRO Dimmer (selbstlernend)](ELRODimmerAnBan/): Selbstlernende Dimmer von ELRO / Home Easy mit 8 Helligkeitsstufen.  
 
-  Wunschliste:  
-[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](https://www.amazon.de/hz/wishlist/ls/YU4AI9AQT9F?ref_=wl_share)  
+**Neue Funktionen und Aktionen:**  
 
-## 8. Changelog
+- ELRO Dimmer (selbstlernend): `ELRO_SendDim`  
+
+**Geändertes Verhalten:**  
+
+- Beim Anlegen einer Instanz wird die HID-Instanz mit dem USB-Stick als übergeordnete Instanz vorgeschlagen.  
+- Die Statusvariable neuer Instanzen heißt „Status“. Bestehende Variablen behalten ihren Namen.  
+- Intertechno Generic: Ein ungültiger Code setzt den Instanzstatus „Ungültiger Code“, Senden wird abgelehnt.  
+
+**Fehlerbehebungen:**  
+
+- Intertechno Generic: Codes mit kleinem `f` oder falscher Länge führten zu einem PHP-Fehler.  
+- Fehlermeldungen beim Schalten erscheinen ohne Dateiname und Zeilennummer.  
 
 **Version 5.21:**  
 Neu: Release für Symcon 8.1  
 
 **Version 5.2:**  
-Neu: Release für IPS 5.1 und den Module-Store  
+Neu: Release für Symcon 5.1 und den Module Store  
 
 **Version 5.00:**  
 Neu: Modul intern umgebaut  
 Fix: Konfigurationsformulare nutzen durchgängig caption als Ersatz für label.  
 
 **Version 2.04:**  
-Fixes für IPS 5.0  
+Fixes für Symcon 5.0  
 
 **Version 2.03:**  
-Neu: Übersetzungen für IPS 4.3
+Neu: Übersetzungen für Symcon 4.3  
 
 **Version 2.02:**  
 Neu: Intertechno Generic Gerät  
@@ -189,11 +183,21 @@ Fix: DIP Schalter wurden falsch ausgewertet.
 Fix: RS2 Instanz (REV Schalter) wurde Nummer 3 falsch ausgewertet.  
 
 **Version 2.01:**  
-Fix: Workaround für IPS 4  
+Fix: Workaround für Symcon 4  
 
 **Version 2.00:**  
-Neu: Umsetzung für IPS 4  
+Neu: Umsetzung für Symcon 4  
 
-## 9. Lizenz
+### 3. Spenden
 
-  [Custom NC-SA](LICENSE)  
+Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+
+PayPal:  
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
+
+Wunschliste:  
+[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](https://www.amazon.de/hz/wishlist/ls/YU4AI9AQT9F?ref_=wl_share)  
+
+## 6. Lizenz
+
+[Custom NC-SA](LICENSE)  
