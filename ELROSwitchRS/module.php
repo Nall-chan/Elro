@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * @file          module.php
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
@@ -16,33 +16,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/ELROBase.php';  // ELROBase Klasse
 
 /**
- * ELROSwitchRS ermöglicht das Steuern von 433Mhz Intertechno-Geräten mit Drehschaltern.
- * Erweitert ELROBase.
+ * ELROSwitchRS ermöglicht das Steuern von 433MHz Intertechno-Geräten (AB600) mit Drehschaltern.
+ * Erweitert ELRORotarySwitch.
  */
-class ELROSwitchRS extends ELROBase
+class ELROSwitchRS extends ELRORotarySwitch
 {
-    protected string $on = '5';
-    protected string $off = '4';
-
-    /**
-     * Interne Funktion des SDK.
-     */
-    public function Create(): void
-    {
-        parent::Create();
-        $this->RegisterPropertyString('CharAdr', '00');
-        $this->RegisterPropertyString('ByteAdr', '00');
-        $this->RegisterPropertyInteger('Repeat', 2);
-    }
-
-    /**
-     * Liefert die Adresse des Aktor im Hex-Format.
-     */
-    protected function GetAddress(): string
-    {
-        $Target = $this->ReadPropertyString('CharAdr') . $this->ReadPropertyString('ByteAdr') . '1';
-        return $Target;
-    }
+    protected const CommandOn = '5';
+    protected const CommandOff = '4';
+    protected const DefaultCharAdr = '00';
+    protected const DefaultByteAdr = '00';
+    protected const AddressSuffix = '1';
 }
 
 /* @} */

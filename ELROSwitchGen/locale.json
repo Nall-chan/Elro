@@ -6,6 +6,7 @@
             "ON Code (2 chars of '0', '1' and 'F'": "ON Code (2 Zeichen aus '0', '1' und 'F'",
             "OFF Code (2 chars of '0', '1' and 'F'": "OFF Code (2 Zeichen aus '0', '1' und 'F'",
             "Repeat code": "Sende-Zyklen",
+            "State": "Status",
             "Instance has no active parent instance!": "Fehler keine aktive Parent Instanz!",
             "Error on transmit!": "Fehler beim Senden!",
             "Invalid address configuration!": "Ungültige Adresskonfiguration!",

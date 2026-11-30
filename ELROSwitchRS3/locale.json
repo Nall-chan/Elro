@@ -5,6 +5,7 @@
             "Letter": "Buchstabe",
             "Number": "Ziffer",
             "Repeat code": "Sende-Zyklen",
+            "State": "Status",
             "Instance has no active parent instance!": "Keine aktive Parent Instanz!",
             "Error on transmit!": "Fehler beim Senden!",
             "Invalid address configuration!": "Ungültige Adresskonfiguration!",

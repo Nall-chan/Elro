@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd">
-    <coverage processUncoveredFiles="true">
-        <include>
-            <directory suffix=".php">../ELRO</directory>
-        </include>
-    </coverage>
-    <php>
-        <const name="PHPUNIT_TESTSUITE" value="true"/>
-    </php>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd" cacheDirectory=".phpunit.cache">
+  <php>
+    <const name="PHPUNIT_TESTSUITE" value="true"/>
+  </php>
+  <source>
+    <include>
+      <directory suffix=".php">../libs</directory>
+      <directory suffix=".php">../ELROSwitchDIP</directory>
+      <directory suffix=".php">../ELROSwitchGen</directory>
+      <directory suffix=".php">../ELROSwitchRS</directory>
+      <directory suffix=".php">../ELROSwitchRS2</directory>
+      <directory suffix=".php">../ELROSwitchRS3</directory>
+    </include>
+    <exclude>
+      <directory>../libs/helper</directory>
+    </exclude>
+  </source>
 </phpunit>

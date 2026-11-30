@@ -37,7 +37,7 @@ Symcon Modul für den ELRO HE853 / AB600 USB-Stick (433MHz-Geräte)
 
 ## 2. Voraussetzungen
 
-- Symcon 8.1 oder neuer  
+- Symcon 9.0 oder neuer  
 - Der USB-Stick HE853 bzw. AB600 von Elro  
 - Ein nicht belegter USB-Anschluss an dem System, wo IPS betrieben wird  
 
