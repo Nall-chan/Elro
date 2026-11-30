@@ -1,0 +1,19 @@
+{
+    "id": "{119601F9-8F64-43C0-9414-5F29A9CDDF9A}",
+    "name": "ELROSwitchAnBan",
+    "type": 3,
+    "vendor": "ELRO",
+    "aliases": [
+        "ELRO Schalter (selbstlernend)",
+        "Home Easy Schalter (selbstlernend)"
+    ],
+    "parentRequirements": [
+        "{4A550680-80C5-4465-971E-BBF83205A02B}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{FD7FF32C-331E-4F6B-8BA8-F73982EF5AA7}"
+    ],
+    "prefix": "ELRO",
+    "url": "https://github.com/Nall-chan/Elro"
+}

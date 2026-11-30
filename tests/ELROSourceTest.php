@@ -13,14 +13,14 @@ class ELROSourceTest extends TestCase
 {
     private const Prefix = 'ELRO';
 
-    private const Modules = ['ELROSwitchDIP', 'ELROSwitchGen', 'ELROSwitchRS', 'ELROSwitchRS2', 'ELROSwitchRS3'];
+    private const Modules = ['ELROSwitchDIP', 'ELROSwitchGen', 'ELROSwitchRS', 'ELROSwitchRS2', 'ELROSwitchRS3', 'ELROSwitchAnBan', 'ELRODimmerAnBan'];
 
     /**
      * Kernel-Konstanten, die es in der Mindestversion (library.json, 9.0) gibt.
      * Neue Konstanten nur nach Prüfung der Mindestversion ergänzen: Eine fehlende Konstante ist ein Fatal Error,
      * die Stubs definieren aber alle Konstanten.
      */
-    private const AllowedKernelConstants = ['IS_ACTIVE', 'IS_EBASE', 'VARIABLE_PRESENTATION_SWITCH'];
+    private const AllowedKernelConstants = ['IS_ACTIVE', 'IS_EBASE', 'VARIABLE_PRESENTATION_SLIDER', 'VARIABLE_PRESENTATION_SWITCH'];
 
     /**
      * Symcon legt für jede öffentliche Methode die globale Funktion ELRO_<Methode> an.
@@ -62,12 +62,17 @@ class ELROSourceTest extends TestCase
      */
     public function testAllTextsAreTranslated(): void
     {
-        $BaseTexts = $this->translateCalls(__DIR__ . '/../libs/ELROBase.php');
-        $BaseTexts[] = 'State'; // Name der Statusvariable
+        $BaseFile = __DIR__ . '/../libs/ELROBase.php';
+        $BaseTexts = array_merge($this->translateCalls($BaseFile), $this->variableNames($BaseFile));
         foreach (self::Modules as $Module) {
             $Folder = __DIR__ . '/../' . $Module;
             $Locale = json_decode(file_get_contents($Folder . '/locale.json'), true)['translations']['de'];
-            $Texts = array_merge($BaseTexts, $this->translateCalls($Folder . '/module.php'), $this->formCaptions($Folder . '/form.json'));
+            $Texts = array_merge(
+                $BaseTexts,
+                $this->translateCalls($Folder . '/module.php'),
+                $this->variableNames($Folder . '/module.php'),
+                $this->formCaptions($Folder . '/form.json')
+            );
             foreach (array_unique($Texts) as $Text) {
                 $this->assertArrayHasKey($Text, $Locale, $Module);
             }
@@ -92,6 +97,17 @@ class ELROSourceTest extends TestCase
     private function translateCalls(string $File): array
     {
         preg_match_all("/Translate\\('((?:[^'\\\\]|\\\\.)*)'\\)/", file_get_contents($File), $Matches);
+        return $Matches[1];
+    }
+
+    /**
+     * Namen der Statusvariablen aus RegisterVariable…(Ident, 'Name', …).
+     *
+     * @return string[]
+     */
+    private function variableNames(string $File): array
+    {
+        preg_match_all("/RegisterVariable\\w+\\([^,]+,\\s*'([^']+)'/", file_get_contents($File), $Matches);
         return $Matches[1];
     }
 

@@ -92,7 +92,7 @@ abstract class ELROBase extends IPSModuleStrict
             return;
         }
         $this->SetStatus(IS_ACTIVE);
-        $this->SetSummary('IT ' . ELROProtocol::HexToCode($Address));
+        $this->SetSummary($this->GetSummaryText($Address));
     }
 
     //################# ActionHandler
@@ -108,7 +108,7 @@ abstract class ELROBase extends IPSModuleStrict
                 return;
             case ELROTimer::UpdateState:
                 $this->SetTimerInterval(ELROTimer::UpdateState, 0);
-                $this->SetValue(ELROVariable::State, $this->PendingState);
+                $this->ApplyPendingState();
                 return;
         }
         echo $this->Translate('Invalid Ident.') . PHP_EOL;
@@ -131,7 +131,36 @@ abstract class ELROBase extends IPSModuleStrict
             echo $this->Translate('Instance has no active parent instance!') . PHP_EOL;
             return false;
         }
-        $Telegrams = ELROProtocol::BuildTelegrams($this->GetAddress(), $this->GetCommand($State));
+        if (!$this->Transmit($this->BuildSwitchTelegrams($State))) {
+            return false;
+        }
+        $this->PendingState = $State;
+        $this->StartUpdateTimer();
+        return true;
+    }
+
+    //################# PRIVATE
+
+    /**
+     * Baut die Telegramme für einen Schaltbefehl (Protokoll „UK“).
+     *
+     * @param bool $State true = EIN, false = AUS.
+     *
+     * @return string[] Binäre Telegramme, leer bei ungültiger Konfiguration.
+     */
+    protected function BuildSwitchTelegrams(bool $State): array
+    {
+        return ELROProtocol::BuildTelegrams($this->GetAddress(), $this->GetCommand($State));
+    }
+
+    /**
+     * Übergibt die Telegramme an den Stick und meldet Fehler an den Aufrufer.
+     * Der aktive Parent muss vorher geprüft sein.
+     *
+     * @param string[] $Telegrams Binäre Telegramme.
+     */
+    protected function Transmit(array $Telegrams): bool
+    {
         if (count($Telegrams) === 0) {
             echo $this->Translate('Invalid address configuration!') . PHP_EOL;
             return false;
@@ -140,15 +169,37 @@ abstract class ELROBase extends IPSModuleStrict
             echo $this->Translate('Error on transmit!') . PHP_EOL;
             return false;
         }
-        $this->PendingState = $State;
-        $this->SetTimerInterval(
-            ELROTimer::UpdateState,
-            $this->ReadPropertyInteger(ELROProperty::Repeat) * self::TransmitTimePerCycle
-        );
         return true;
     }
 
-    //################# PRIVATE
+    /**
+     * Startet (bzw. startet neu) den Timer, der die Statusvariablen nach der Sendedauer setzt.
+     */
+    protected function StartUpdateTimer(): void
+    {
+        $this->SetTimerInterval(
+            ELROTimer::UpdateState,
+            $this->ReadPropertyInteger(ELROProperty::Repeat) * static::TransmitTimePerCycle
+        );
+    }
+
+    /**
+     * Übernimmt den gesendeten Zustand in die Statusvariablen (Ablauf des Timers).
+     */
+    protected function ApplyPendingState(): void
+    {
+        $this->SetValue(ELROVariable::State, $this->PendingState);
+    }
+
+    /**
+     * Text der Zusammenfassung zur gültigen Adresse.
+     *
+     * @param string $Address Adresse aus GetAddress().
+     */
+    protected function GetSummaryText(string $Address): string
+    {
+        return 'IT ' . ELROProtocol::HexToCode($Address);
+    }
 
     /**
      * Liefert den Befehl für den gewünschten Schaltzustand.
@@ -229,6 +280,91 @@ abstract class ELRORotarySwitch extends ELROBase
             . $this->ReadPropertyString(ELROProperty::ByteAdr)
             . static::AddressSuffix;
         return preg_match('/^[0-9A-F]{' . ELROProtocol::AddressLength . '}$/', $Address) ? $Address : '';
+    }
+}
+
+/**
+ * ELROAnBan ist die Basis-Klasse für selbstlernende Geräte im Protokoll „AnBan“ (ELRO / Home Easy).
+ * Das Gerät lernt den frei gewählten Gerätecode im Anlernmodus beim ersten EIN-Befehl.
+ * Erweitert ELROBase.
+ *
+ * @property int $AnBanCounter Umlaufender Zähler je Befehl (gesendet werden nur Bit 0 und 1).
+ */
+abstract class ELROAnBan extends ELROBase
+{
+    /**
+     * Sendedauer des Sticks je Sende-Zyklus in Millisekunden.
+     * Annahme: berechnet aus den Timings (7 Rahmen × (320 + 4800 µs Start + 28 × 1280 µs Daten) ≈ 287 ms),
+     * nicht gemessen. Zum Vergleich ergibt dieselbe Rechnung für „UK“ ≈ 733 ms, gemessen ca. 700 ms.
+     */
+    protected const TransmitTimePerCycle = 300;
+
+    /** Standardwert Gerätecode. */
+    protected const DefaultDeviceCode = 1;
+
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function Create(): void
+    {
+        parent::Create();
+        $this->RegisterPropertyInteger(ELROProperty::DeviceCode, self::DefaultDeviceCode);
+        $this->AnBanCounter = 0;
+    }
+
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function ApplyChanges(): void
+    {
+        $this->AnBanCounter = 0;
+        parent::ApplyChanges();
+    }
+
+    /**
+     * Liefert den Gerätecode als 4 Hex-Zeichen, Leerstring bei ungültigem Code.
+     */
+    protected function GetAddress(): string
+    {
+        $DeviceCode = $this->ReadPropertyInteger(ELROProperty::DeviceCode);
+        if (($DeviceCode < 0) || ($DeviceCode > ELROProtocol::AnBanMaxDeviceCode)) {
+            return '';
+        }
+        return sprintf('%04X', $DeviceCode);
+    }
+
+    /**
+     * Zusammenfassung mit dem Gerätecode.
+     */
+    protected function GetSummaryText(string $Address): string
+    {
+        return 'AnBan ' . hexdec($Address);
+    }
+
+    /**
+     * Baut die Telegramme für EIN/AUS ohne Dimmstufe.
+     */
+    protected function BuildSwitchTelegrams(bool $State): array
+    {
+        return $this->BuildAnBanTelegrams($State, 0);
+    }
+
+    /**
+     * Baut die Telegramme „AnBan“ mit dem nächsten Zählerstand.
+     *
+     * @param bool $On    true = EIN, false = AUS.
+     * @param int  $Level Dimmstufe 1 … 8, 0 = ohne Dimmstufe.
+     *
+     * @return string[] Binäre Telegramme, leer bei ungültiger Konfiguration.
+     */
+    protected function BuildAnBanTelegrams(bool $On, int $Level): array
+    {
+        if ($this->GetAddress() === '') {
+            return [];
+        }
+        $Counter = ($this->AnBanCounter + 1) & 0xFF;
+        $this->AnBanCounter = $Counter;
+        return ELROProtocol::BuildAnBanTelegrams($this->ReadPropertyInteger(ELROProperty::DeviceCode), $Counter, $On, $Level);
     }
 }
 

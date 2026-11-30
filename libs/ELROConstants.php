@@ -44,6 +44,8 @@ class ELROProperty
     public const CodeOn = 'CodeOn';
     /** Intertechno Generic: 2-stelliger AUS-Code. */
     public const CodeOff = 'CodeOff';
+    /** Selbstlernende Geräte (AnBan): Gerätecode 0 … 65535. */
+    public const DeviceCode = 'DeviceCode';
 }
 
 /**
@@ -62,6 +64,8 @@ class ELROVariable
 {
     /** Schaltzustand. */
     public const State = 'STATE';
+    /** Helligkeit in Prozent (Dimmer). */
+    public const Intensity = 'INTENSITY';
 }
 
 /* @} */

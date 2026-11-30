@@ -1,0 +1,16 @@
+{
+    "translations": {
+        "de": {
+            "Self-learning device: Choose a device code not used by any other device, put the device into learning mode and switch it on once.": "Selbstlernendes Gerät: Einen Gerätecode wählen, den kein anderes Gerät nutzt, das Gerät in den Anlernmodus versetzen und einmal einschalten.",
+            "Device code": "Gerätecode",
+            "Repeat code": "Sende-Zyklen",
+            "State": "Status",
+            "Invalid device code, allowed are 0 to 65535.": "Ungültiger Gerätecode, erlaubt sind 0 bis 65535.",
+            "Instance has no active parent instance!": "Fehler keine aktive Parent Instanz!",
+            "Error on transmit!": "Fehler beim Senden!",
+            "Invalid address configuration!": "Ungültige Adresskonfiguration!",
+            "Invalid Ident.": "Ungültiger Ident.",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:"
+        }
+    }
+}

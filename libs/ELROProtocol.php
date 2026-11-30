@@ -17,12 +17,44 @@ declare(strict_types=1);
 /**
  * Protokoll des HE853 / AB600 USB-Sticks ohne Symcon-Abhängigkeit.
  *
- * Der Stick erwartet Adresse und Befehl als Hex-Zeichen, je Zeichen zwei Tri-State-Stellen
- * des Intertechno-Codes ('0', '1', 'F'). Quelle Intertechno-Code: https://wiki.fhem.de/wiki/Intertechno_Code_Berechnung
- * Telegrammaufbau aus Mitschnitten des USB-Sticks.
+ * Ein Befehl besteht aus fünf HID-Reports zu 8 Byte: 01 und 02 enthalten die Funk-Timings,
+ * 03 und 04 die Daten, 05 startet das Senden. Die Timings stehen in 10-µs-Schritten
+ * (Start-, End-, Datenbit 0/1 je High/Low), dazu Anzahl Datenbits und Anzahl Rahmen,
+ * die der Stick selbst wiederholt.
+ *
+ * Protokoll „UK“ (Intertechno / ELRO mit DIP- bzw. Drehschaltern): Adresse und Befehl als Hex-Zeichen,
+ * je Zeichen zwei Tri-State-Stellen des Intertechno-Codes ('0', '1', 'F').
+ * Quelle Intertechno-Code: https://wiki.fhem.de/wiki/Intertechno_Code_Berechnung
+ *
+ * Protokoll „AnBan“ (selbstlernende ELRO / Home Easy Geräte, auch Dimmer): Gerätecode, Zähler und Befehl
+ * werden über eine Ersetzungstabelle verschlüsselt (28 Bit).
+ *
+ * Telegrammaufbau aus Mitschnitten des USB-Sticks und der Hersteller-Software „USB Controler“ (2011,
+ * Tabelle RFSpec in AnBanLight.mdb); gegengeprüft mit he853-cli (https://github.com/darth-hp/he853-cli,
+ * nur Protokolldetails, kein Code übernommen).
  */
 class ELROProtocol
 {
+    /** Timing-Reports „UK“: Start 320/9700 µs, Bit 0 320/960 µs, Bit 1 960/320 µs, 24 Bit, 18 Rahmen. */
+    public const TimingUK = ['01002003CA000000', '0200206060201812'];
+
+    /** Timing-Reports „AnBan“: Start 320/4800 µs, Bit 0 320/960 µs, Bit 1 960/320 µs, 28 Bit, 7 Rahmen. */
+    public const TimingAnBan = ['01002001E0000000', '0200206060201C07'];
+
+    /**
+     * Ersetzungstabelle „AnBan“: High-Byte für die erste, Low-Byte für die zweite Stufe.
+     */
+    public const AnBanTable = [
+        0x609, 0x306, 0x803, 0xA08, 0x00A, 0x200, 0xC02, 0x40C,
+        0xE04, 0x70E, 0x507, 0x105, 0xF01, 0xB0F, 0xD0B, 0x90D
+    ];
+
+    /** Höchster Gerätecode „AnBan“ (16 Bit). */
+    public const AnBanMaxDeviceCode = 0xFFFF;
+
+    /** Anzahl der Dimmstufen „AnBan“. */
+    public const AnBanDimLevels = 8;
+
     /** Zuordnung zwei Intertechno-Stellen → Hex-Zeichen des Sticks. */
     public const CodeMap = [
         '00' => '0',
@@ -121,9 +153,69 @@ class ELROProtocol
             return [];
         }
         return [
-            hex2bin('01002003CA000000'),
-            hex2bin('0200206060201812'),
+            hex2bin(self::TimingUK[0]),
+            hex2bin(self::TimingUK[1]),
             hex2bin('03' . $Address . $Command . '00000000'),
+            hex2bin('0400000000000000'),
+            hex2bin('0500000000000000')
+        ];
+    }
+
+    /**
+     * Baut die Telegramme „AnBan“ für selbstlernende Geräte.
+     *
+     * Nibbles: 1, Zähler/EIN-Flag, Gerätecode (4 Nibbles, niederwertig zuerst), Dimmstufe.
+     * Beide Stufen verketten die Nibbles per XOR mit dem vorherigen Ergebnis und ersetzen sie über AnBanTable.
+     * Das Ergebnis (7 Nibbles = 28 Bit) wird um 2 Bit nach rechts rotiert und linksbündig in Report 03 gelegt.
+     *
+     * @param int  $DeviceCode Gerätecode 0 … 65535 (frei wählbar, das Gerät lernt ihn an).
+     * @param int  $Counter    Umlaufender Zähler je Tastendruck (gesendet werden nur Bit 0 und 1).
+     * @param bool $On         true = EIN, false = AUS.
+     * @param int  $Level      Dimmstufe 1 … 8 (nur mit $On), 0 = ohne Dimmstufe.
+     *
+     * @return string[] Binäre Telegramme in Sendereihenfolge, leer bei ungültigen Parametern.
+     */
+    public static function BuildAnBanTelegrams(int $DeviceCode, int $Counter, bool $On, int $Level = 0): array
+    {
+        if (($DeviceCode < 0) || ($DeviceCode > self::AnBanMaxDeviceCode)
+            || ($Level < 0) || ($Level > self::AnBanDimLevels) || (!$On && ($Level > 0))) {
+            return [];
+        }
+        $Nibbles = [
+            1,
+            (($Counter << 2) & 0x0F) | ($On ? 2 : 0),
+            $DeviceCode & 0x0F,
+            ($DeviceCode >> 4) & 0x0F,
+            ($DeviceCode >> 8) & 0x0F,
+            ($DeviceCode >> 12) & 0x0F
+        ];
+        $Command = ($Level > 0) ? (($Level - 1) | 8) : 0;
+
+        $Key = [];
+        $Previous = 0;
+        foreach ($Nibbles as $Index => $Nibble) {
+            $Previous = (self::AnBanTable[$Nibble ^ $Previous] >> 8) & 0x0F;
+            $Key[$Index] = $Previous;
+        }
+        $Code = [];
+        $Previous = 0;
+        foreach ($Key as $Index => $Nibble) {
+            $Previous = self::AnBanTable[$Nibble ^ $Previous] & 0x0F;
+            $Code[$Index] = $Previous;
+        }
+        $Code[6] = $Command ^ 9;
+
+        $Value = 0;
+        for ($Index = 6; $Index >= 0; $Index--) {
+            $Value = ($Value << 4) | $Code[$Index];
+        }
+        $Value = ($Value >> 2) | (($Value & 0x03) << 26);
+        $Data = sprintf('%02X%02X%02X%02X', ($Value >> 20) & 0xFF, ($Value >> 12) & 0xFF, ($Value >> 4) & 0xFF, ($Value << 4) & 0xFF);
+
+        return [
+            hex2bin(self::TimingAnBan[0]),
+            hex2bin(self::TimingAnBan[1]),
+            hex2bin('03' . $Data . '000000'),
             hex2bin('0400000000000000'),
             hex2bin('0500000000000000')
         ];

@@ -18,6 +18,11 @@ class ELROModuleTest extends TestCase
     private const RS = '{4334935A-A711-45F8-AE9D-FED61A118ABF}';
     private const RS2 = '{006FF555-940D-40DE-B9B5-CDBE22C0828D}';
     private const RS3 = '{7AC6EBE8-8AC9-43F8-930F-0813D10F52C2}';
+    private const AnBanSwitch = '{119601F9-8F64-43C0-9414-5F29A9CDDF9A}';
+    private const AnBanDimmer = '{1DC3DF3B-F89A-4DF6-B4EF-BED02201C556}';
+
+    /** Sendedauer je Zyklus aus ELROAnBan::TransmitTimePerCycle. */
+    private const AnBanTransmitTimePerCycle = 300;
 
     /** Sendedauer je Zyklus aus ELROBase::TransmitTimePerCycle. */
     private const TransmitTimePerCycle = 700;
@@ -46,6 +51,131 @@ class ELROModuleTest extends TestCase
             'RS2 (FLS 100)' => [self::RS2, 'IT 0FFF0FFF0F', '151511', '151510'],
             'RS3 (REV)'     => [self::RS3, 'IT 1FFF1FF0FF', 'D5D455', 'D5D450'],
         ];
+    }
+
+    public static function anBanModules(): array
+    {
+        return [
+            'Schalter' => [self::AnBanSwitch],
+            'Dimmer'   => [self::AnBanDimmer],
+        ];
+    }
+
+    /**
+     * Gerätecode 1, Zähler 1 (EIN) und 2 (AUS); Report 03 aus ELROProtocolTest::anBanVectors.
+     */
+    #[DataProvider('anBanModules')]
+    public function testAnBanSwitch(string $ModuleID): void
+    {
+        $Iid = $this->createDevice($ModuleID);
+        $this->assertSame(IS_ACTIVE, IPS_GetInstance($Iid)['InstanceStatus']);
+        $this->assertSame('AnBan 1', IPS_GetObject($Iid)['ObjectSummary']);
+
+        $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
+        $this->assertTrue($Intf->SendSwitch(true));
+        $this->assertSame($this->anBanTelegrams('2501fde0', 2), $this->popTelegrams());
+        $this->assertSame(2 * self::AnBanTransmitTimePerCycle, $this->timerInterval($Intf));
+        $this->assertTrue($Intf->SendSwitch(false));
+        $this->assertSame($this->anBanTelegrams('245513a0', 2), $this->popTelegrams());
+
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertFalse(GetValue(IPS_GetObjectIDByIdent('STATE', $Iid)));
+    }
+
+    #[DataProvider('anBanModules')]
+    public function testAnBanInvalidDeviceCode(string $ModuleID): void
+    {
+        $Iid = $this->createDevice($ModuleID, ['DeviceCode' => 65536]);
+        $this->assertSame(IS_EBASE + 1, IPS_GetInstance($Iid)['InstanceStatus']);
+        $this->assertSame('', IPS_GetObject($Iid)['ObjectSummary']);
+
+        $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
+        $this->expectOutputString($Intf->Translate('Invalid address configuration!') . PHP_EOL);
+        $this->assertFalse($Intf->SendSwitch(true));
+        $this->assertSame([], $this->popTelegrams());
+    }
+
+    public function testAnBanSwitchHasNoIntensity(): void
+    {
+        $Iid = $this->createDevice(self::AnBanSwitch);
+        $this->assertFalse(@IPS_GetObjectIDByIdent('INTENSITY', $Iid));
+    }
+
+    public function testAnBanDimmer(): void
+    {
+        $Iid = $this->createDevice(self::AnBanDimmer, ['Repeat' => 1]);
+        $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
+        $StateID = IPS_GetObjectIDByIdent('STATE', $Iid);
+        $IntensityID = IPS_GetObjectIDByIdent('INTENSITY', $Iid);
+
+        // Stufe 4 mit Zähler 1, danach Stufe 8 mit Zähler 2
+        $this->assertTrue($Intf->SendDim(4));
+        $this->assertSame($this->anBanTelegrams('0901fde0', 1), $this->popTelegrams());
+        $this->assertSame(0, GetValue($IntensityID));
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertTrue(GetValue($StateID));
+        $this->assertSame(50, GetValue($IntensityID));
+
+        $Intf->RequestAction('INTENSITY', 100);
+        $this->assertSame($this->anBanTelegrams('19739b60', 1), $this->popTelegrams());
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertSame(100, GetValue($IntensityID));
+    }
+
+    public static function intensityToLevel(): array
+    {
+        return [
+            '1 %'   => [1, 1, 13],
+            '12 %'  => [12, 1, 13],
+            '13 %'  => [13, 2, 25],
+            '50 %'  => [50, 4, 50],
+            '99 %'  => [99, 8, 100],
+            '150 %' => [150, 8, 100],
+        ];
+    }
+
+    #[DataProvider('intensityToLevel')]
+    public function testAnBanDimmerPercentToLevel(int $Percent, int $Level, int $Shown): void
+    {
+        $Iid = $this->createDevice(self::AnBanDimmer, ['Repeat' => 1]);
+        $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
+        $Intf->RequestAction('INTENSITY', $Percent);
+        $this->assertSame(bin2hex(ELROProtocol::BuildAnBanTelegrams(1, 1, true, $Level)[2]), $this->popTelegrams()[2]);
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertSame($Shown, GetValue(IPS_GetObjectIDByIdent('INTENSITY', $Iid)));
+    }
+
+    public function testAnBanDimmerZeroSwitchesOff(): void
+    {
+        $Iid = $this->createDevice(self::AnBanDimmer, ['Repeat' => 1]);
+        $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
+        $Intf->RequestAction('INTENSITY', 0);
+        $this->assertSame($this->anBanTelegrams('25b26060', 1), $this->popTelegrams());
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertFalse(GetValue(IPS_GetObjectIDByIdent('STATE', $Iid)));
+        $this->assertSame(0, GetValue(IPS_GetObjectIDByIdent('INTENSITY', $Iid)));
+    }
+
+    public function testAnBanDimmerSwitchKeepsIntensity(): void
+    {
+        $Iid = $this->createDevice(self::AnBanDimmer, ['Repeat' => 1]);
+        $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
+        $Intf->SendDim(4);
+        $Intf->RequestAction('UpdateState', true);
+        $Intf->SendDim(8);
+        // Schalten nach dem Dimmen: der letzte Befehl gewinnt, die Helligkeit bleibt bei 50 %
+        $Intf->SendSwitch(false);
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertFalse(GetValue(IPS_GetObjectIDByIdent('STATE', $Iid)));
+        $this->assertSame(50, GetValue(IPS_GetObjectIDByIdent('INTENSITY', $Iid)));
+    }
+
+    public function testAnBanDimmerInvalidLevel(): void
+    {
+        $Intf = IPS\InstanceManager::getInstanceInterface($this->createDevice(self::AnBanDimmer));
+        $this->expectOutputString($Intf->Translate('Invalid dim level, allowed are 0 to 8!') . PHP_EOL);
+        $this->assertFalse($Intf->SendDim(9));
+        $this->assertSame([], $this->popTelegrams());
     }
 
     #[DataProvider('defaultModules')]
@@ -195,6 +325,21 @@ class ELROModuleTest extends TestCase
             '01002003ca000000',
             '0200206060201812',
             '03' . strtolower($AddressCommand) . '00000000',
+            '0400000000000000',
+            '0500000000000000'
+        ];
+        return array_merge(...array_fill(0, $Repeat, $Cycle));
+    }
+
+    /**
+     * Erwartete Telegramme „AnBan“ (hex) mit den 4 Datenbytes von Report 03.
+     */
+    private function anBanTelegrams(string $Data, int $Repeat): array
+    {
+        $Cycle = [
+            '01002001e0000000',
+            '0200206060201c07',
+            '03' . $Data . '000000',
             '0400000000000000',
             '0500000000000000'
         ];

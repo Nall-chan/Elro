@@ -1,0 +1,19 @@
+{
+    "id": "{1DC3DF3B-F89A-4DF6-B4EF-BED02201C556}",
+    "name": "ELRODimmerAnBan",
+    "type": 3,
+    "vendor": "ELRO",
+    "aliases": [
+        "ELRO Dimmer (selbstlernend)",
+        "Home Easy Dimmer (selbstlernend)"
+    ],
+    "parentRequirements": [
+        "{4A550680-80C5-4465-971E-BBF83205A02B}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{FD7FF32C-331E-4F6B-8BA8-F73982EF5AA7}"
+    ],
+    "prefix": "ELRO",
+    "url": "https://github.com/Nall-chan/Elro"
+}

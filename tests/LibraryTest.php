@@ -31,4 +31,12 @@ class LibraryTest extends TestCaseSymconValidation
     {
         $this->validateModule(__DIR__ . '/../ELROSwitchRS3');
     }
+    public function testValidateELROSwitchAnBan(): void
+    {
+        $this->validateModule(__DIR__ . '/../ELROSwitchAnBan');
+    }
+    public function testValidateELRODimmerAnBan(): void
+    {
+        $this->validateModule(__DIR__ . '/../ELRODimmerAnBan');
+    }
 }
