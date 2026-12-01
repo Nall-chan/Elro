@@ -20,7 +20,7 @@ class ELROSourceTest extends TestCase
      * Neue Konstanten nur nach Prüfung der Mindestversion ergänzen: Eine fehlende Konstante ist ein Fatal Error,
      * die Stubs definieren aber alle Konstanten.
      */
-    private const AllowedKernelConstants = ['IS_ACTIVE', 'IS_EBASE', 'VARIABLE_PRESENTATION_SLIDER', 'VARIABLE_PRESENTATION_SWITCH'];
+    private const AllowedKernelConstants = ['IS_ACTIVE', 'IS_EBASE', 'VARIABLE_PRESENTATION_ENUMERATION', 'VARIABLE_PRESENTATION_SLIDER', 'VARIABLE_PRESENTATION_SWITCH'];
 
     /**
      * Symcon legt für jede öffentliche Methode die globale Funktion ELRO_<Methode> an.

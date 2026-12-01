@@ -15,7 +15,15 @@
             "Invalid Ident.": "Ungültiger Ident.",
             "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
             "Intensity": "Helligkeit",
-            "Invalid dim level, allowed are 0 to 8!": "Ungültige Dimmstufe, erlaubt sind 0 bis 8!"
+            "Invalid dim level, allowed are 0 to 8!": "Ungültige Dimmstufe, erlaubt sind 0 bis 8!",
+            "Dimming": "Dimmen",
+            "Switch the dimmer on before dimming!": "Den Dimmer vor dem Dimmen einschalten!",
+            "Stop": "Stoppen",
+            "Start": "Starten",
+            "Dimmer supports fixed dim levels": "Dimmer kennt feste Dimmstufen",
+            "This dimmer has no fixed dim levels!": "Dieser Dimmer kennt keine festen Dimmstufen!",
+            "Without fixed levels (e.g. HE878), Intensity is deleted.": "Ohne feste Stufen (z. B. HE878) wird „Helligkeit“ gelöscht.",
+            "Dimming then works with the variable Dimming.": "Gedimmt wird dann über „Dimmen“."
         }
     }
 }

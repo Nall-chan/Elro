@@ -46,6 +46,8 @@ class ELROProperty
     public const CodeOff = 'CodeOff';
     /** Selbstlernende Geräte (AnBan): Gerätecode 0 … 65535. */
     public const DeviceCode = 'DeviceCode';
+    /** Selbstlernender Dimmer: kennt feste Dimmstufen (sonst nur Dimmzyklus, Variable Helligkeit entfällt). */
+    public const HasDimLevels = 'HasDimLevels';
 }
 
 /**
@@ -66,6 +68,8 @@ class ELROVariable
     public const State = 'STATE';
     /** Helligkeit in Prozent (Dimmer). */
     public const Intensity = 'INTENSITY';
+    /** Dimmzyklus läuft (Dimmer ohne feste Stufen, z. B. HE878). */
+    public const DimCycle = 'DIM_CYCLE';
 }
 
 /* @} */

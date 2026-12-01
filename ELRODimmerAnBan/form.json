@@ -46,6 +46,19 @@
                     "value": 4
                 }
             ]
+        },
+        {
+            "type": "CheckBox",
+            "name": "HasDimLevels",
+            "caption": "Dimmer supports fixed dim levels"
+        },
+        {
+            "type": "Label",
+            "caption": "Without fixed levels (e.g. HE878), Intensity is deleted."
+        },
+        {
+            "type": "Label",
+            "caption": "Dimming then works with the variable Dimming."
         }
     ],
     "actions": [

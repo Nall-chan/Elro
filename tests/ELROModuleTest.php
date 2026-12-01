@@ -114,35 +114,43 @@ class ELROModuleTest extends TestCase
         $this->assertSame(0, GetValue($IntensityID));
         $Intf->RequestAction('UpdateState', true);
         $this->assertTrue(GetValue($StateID));
-        $this->assertSame(50, GetValue($IntensityID));
+        $this->assertSame(4, GetValue($IntensityID));
 
-        $Intf->RequestAction('INTENSITY', 100);
+        $Intf->RequestAction('INTENSITY', 8);
         $this->assertSame($this->anBanTelegrams('19739b60', 1), $this->popTelegrams());
         $Intf->RequestAction('UpdateState', true);
-        $this->assertSame(100, GetValue($IntensityID));
+        $this->assertSame(8, GetValue($IntensityID));
     }
 
-    public static function intensityToLevel(): array
+    public static function intensityLevels(): array
     {
         return [
-            '1 %'   => [1, 1, 13],
-            '12 %'  => [12, 1, 13],
-            '13 %'  => [13, 2, 25],
-            '50 %'  => [50, 4, 50],
-            '99 %'  => [99, 8, 100],
-            '150 %' => [150, 8, 100],
+            'Stufe 1' => [1],
+            'Stufe 4' => [4],
+            'Stufe 8' => [8],
         ];
     }
 
-    #[DataProvider('intensityToLevel')]
-    public function testAnBanDimmerPercentToLevel(int $Percent, int $Level, int $Shown): void
+    /**
+     * Die Variable Helligkeit enthält die Rohstufe; die Darstellung rechnet selbst in Prozent um.
+     */
+    #[DataProvider('intensityLevels')]
+    public function testAnBanDimmerIntensityIsLevel(int $Level): void
     {
         $Iid = $this->createDevice(self::AnBanDimmer, ['Repeat' => 1]);
         $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
-        $Intf->RequestAction('INTENSITY', $Percent);
+        $Intf->RequestAction('INTENSITY', $Level);
         $this->assertSame(bin2hex(ELROProtocol::BuildAnBanTelegrams(1, 1, true, $Level)[2]), $this->popTelegrams()[2]);
         $Intf->RequestAction('UpdateState', true);
-        $this->assertSame($Shown, GetValue(IPS_GetObjectIDByIdent('INTENSITY', $Iid)));
+        $this->assertSame($Level, GetValue(IPS_GetObjectIDByIdent('INTENSITY', $Iid)));
+    }
+
+    public function testAnBanDimmerIntensityOutOfRange(): void
+    {
+        $Intf = IPS\InstanceManager::getInstanceInterface($this->createDevice(self::AnBanDimmer));
+        $this->expectOutputString($Intf->Translate('Invalid dim level, allowed are 0 to 8!') . PHP_EOL);
+        $Intf->RequestAction('INTENSITY', 50);
+        $this->assertSame([], $this->popTelegrams());
     }
 
     public function testAnBanDimmerZeroSwitchesOff(): void
@@ -163,11 +171,86 @@ class ELROModuleTest extends TestCase
         $Intf->SendDim(4);
         $Intf->RequestAction('UpdateState', true);
         $Intf->SendDim(8);
-        // Schalten nach dem Dimmen: der letzte Befehl gewinnt, die Helligkeit bleibt bei 50 %
+        // Schalten nach dem Dimmen: der letzte Befehl gewinnt, die Helligkeit bleibt bei Stufe 4
         $Intf->SendSwitch(false);
         $Intf->RequestAction('UpdateState', true);
         $this->assertFalse(GetValue(IPS_GetObjectIDByIdent('STATE', $Iid)));
-        $this->assertSame(50, GetValue(IPS_GetObjectIDByIdent('INTENSITY', $Iid)));
+        $this->assertSame(4, GetValue(IPS_GetObjectIDByIdent('INTENSITY', $Iid)));
+    }
+
+    /**
+     * Dimmzyklus (HE878, live geprüft): EIN bei eingeschaltetem Dimmer startet den Zyklus, ein weiteres EIN stoppt ihn.
+     */
+    public function testAnBanDimmerDimCycle(): void
+    {
+        $Iid = $this->createDevice(self::AnBanDimmer, ['Repeat' => 1]);
+        $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
+        $CycleID = IPS_GetObjectIDByIdent('DIM_CYCLE', $Iid);
+
+        // EIN bei ausgeschaltetem Dimmer startet keinen Zyklus
+        $Intf->SendSwitch(true);
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertSame(0, GetValue($CycleID));
+        $this->popTelegrams();
+
+        // Starten: ein EIN-Telegramm mit dem nächsten Zähler
+        $Intf->RequestAction('DIM_CYCLE', 1);
+        $this->assertSame(bin2hex(ELROProtocol::BuildAnBanTelegrams(1, 2, true)[2]), $this->popTelegrams()[2]);
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertSame(1, GetValue($CycleID));
+
+        // Gleicher Wunsch wie der Stand: nichts senden
+        $Intf->RequestAction('DIM_CYCLE', 1);
+        $this->assertSame([], $this->popTelegrams());
+
+        // Stoppen per normalem EIN
+        $this->assertTrue($Intf->SendSwitch(true));
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertSame(0, GetValue($CycleID));
+        $this->assertTrue(GetValue(IPS_GetObjectIDByIdent('STATE', $Iid)));
+
+        // Starten, dann AUS: Zyklus gilt als beendet
+        $Intf->SendDimCycle();
+        $Intf->SendSwitch(false);
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertSame(0, GetValue($CycleID));
+    }
+
+    public function testAnBanDimmerDimCycleNeedsDimmerOn(): void
+    {
+        $Intf = IPS\InstanceManager::getInstanceInterface($this->createDevice(self::AnBanDimmer));
+        $this->expectOutputString($Intf->Translate('Switch the dimmer on before dimming!') . PHP_EOL);
+        $this->assertFalse($Intf->SendDimCycle());
+        $this->assertSame([], $this->popTelegrams());
+    }
+
+    /**
+     * Ohne feste Stufen (HE878): Variable Helligkeit entfällt, Stufen werden abgelehnt, 0 schaltet weiter aus.
+     */
+    public function testAnBanDimmerWithoutDimLevels(): void
+    {
+        $Iid = $this->createDevice(self::AnBanDimmer, ['Repeat' => 1]);
+        $this->assertNotFalse(@IPS_GetObjectIDByIdent('INTENSITY', $Iid));
+
+        IPS_SetProperty($Iid, 'HasDimLevels', false);
+        IPS_ApplyChanges($Iid);
+        $this->assertFalse(@IPS_GetObjectIDByIdent('INTENSITY', $Iid));
+        $this->assertNotFalse(@IPS_GetObjectIDByIdent('DIM_CYCLE', $Iid));
+
+        $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
+        $this->assertTrue($Intf->SendDim(0));
+        $Intf->RequestAction('UpdateState', true);
+        $this->assertFalse(GetValue(IPS_GetObjectIDByIdent('STATE', $Iid)));
+        $this->popTelegrams();
+
+        $this->expectOutputString($Intf->Translate('This dimmer has no fixed dim levels!') . PHP_EOL);
+        $this->assertFalse($Intf->SendDim(4));
+        $this->assertSame([], $this->popTelegrams());
+
+        // Zurück auf „Ja“ legt die Variable wieder an
+        IPS_SetProperty($Iid, 'HasDimLevels', true);
+        IPS_ApplyChanges($Iid);
+        $this->assertNotFalse(@IPS_GetObjectIDByIdent('INTENSITY', $Iid));
     }
 
     public function testAnBanDimmerInvalidLevel(): void

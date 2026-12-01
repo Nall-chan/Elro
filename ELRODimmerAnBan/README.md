@@ -5,7 +5,7 @@
 
 # ELRO Dimmer (selbstlernend) <!-- omit in toc -->
 
-Schaltet und dimmt selbstlernende 433-MHz-Dimmer von ELRO / Home Easy (Protokoll AnBan) in 8 Helligkeitsstufen. Der Dimmer lernt einen frei gewählten Gerätecode.  
+Schaltet und dimmt selbstlernende 433-MHz-Dimmer von ELRO / Home Easy (Protokoll AnBan), je nach Gerät in 8 Helligkeitsstufen oder per Dimmzyklus. Der Dimmer lernt einen frei gewählten Gerätecode.  
 
 ## Inhaltsverzeichnis <!-- omit in toc -->
 
@@ -27,11 +27,18 @@ Schaltet und dimmt selbstlernende 433-MHz-Dimmer von ELRO / Home Easy (Protokoll
 ## 1. Funktionsumfang
 
 - Schalten des Dimmers über die Statusvariable „Status“ oder `ELRO_SendSwitch`.
-- Dimmen in 8 Stufen über die Statusvariable „Helligkeit“ oder `ELRO_SendDim`.
-- Der Aktor meldet seinen Zustand nicht zurück. Die Statusvariable zeigt den zuletzt gesendeten Befehl.
+- Dimmen in 8 Stufen über die Statusvariable „Helligkeit“ oder `ELRO_SendDim` (Dimmer mit festen Stufen).
+- Dimmen per Dimmzyklus über die Statusvariable „Dimmen“ oder `ELRO_SendDimCycle` (Dimmer ohne feste Stufen, z. B. HE878): Starten lässt die Helligkeit langsam auf- und abschwellen, Stoppen hält sie an. Der HE878 merkt sich diese Helligkeit und schaltet beim nächsten Einschalten wieder mit ihr ein.
+- Der Aktor meldet seinen Zustand nicht zurück. Die Statusvariablen zeigen den zuletzt gesendeten Befehl.
+
+**Welches Dimmverfahren?**  
+Den Dimmer einschalten und „Helligkeit“ auf einen niedrigen Wert setzen. Wird die Lampe dunkler, kennt der Dimmer feste Stufen. Geht sie auf volle Helligkeit oder bleibt unverändert, in der Instanz „Dimmer kennt feste Dimmstufen“ abwählen und „Dimmen“ verwenden. Die Statusvariable „Helligkeit“ wird dann gelöscht, Stufenbefehle werden abgelehnt.
 
 > [!NOTE]
-> Das Modul ist aus der Hersteller-Software des Sticks abgeleitet und noch nicht mit einem echten Gerät getestet.
+> Geprüft mit dem Steckdosen-Dimmer HE878: Anlernen, Schalten und Dimmzyklus. Dimmer mit festen Stufen sind aus der Hersteller-Software des Sticks abgeleitet und noch nicht mit einem echten Gerät getestet.
+
+> [!WARNING]
+> Bei Dimmern mit Dimmzyklus startet bzw. stoppt **jedes** Einschalten bei bereits eingeschaltetem Dimmer den Dimmzyklus, auch aus Skripten und Ablaufplänen. Vor dem Einschalten daher den Status prüfen, wenn die Helligkeit erhalten bleiben soll.
 
 ## 2. Voraussetzungen
 
@@ -63,6 +70,7 @@ Mehrere Aktoren mit demselben Gerätecode werden immer gemeinsam geschaltet.
 | :---------- | :--- | :-- | :----------- | :----------- |
 | Gerätecode | DeviceCode | integer | 1 | Gerätecode 0–65535, den der Dimmer anlernt |
 | Sende-Zyklen | Repeat | integer | 2 | Wie oft die Telegramme gesendet werden (1–4). Der Stick wiederholt jedes Telegramm zusätzlich selbst. |
+| Dimmer kennt feste Dimmstufen | HasDimLevels | boolean | true | `false` für Dimmer ohne feste Stufen (z. B. HE878): Die Statusvariable „Helligkeit“ wird gelöscht, `ELRO_SendDim` akzeptiert nur noch `0` (AUS). Gedimmt wird über „Dimmen“. |
 
 **Eigenschaften per Skript setzen:**
 
@@ -83,7 +91,8 @@ IPS_ApplyChanges(12345);
 | Ident | Name | Typ | Beschreibung |
 | :---- | :--- | :-- | :----------- |
 | STATE | Status | boolean | Zuletzt gesendeter Schaltbefehl (`true` = EIN). Wechselt nach der Sendedauer des Sticks (ca. 0,3 Sekunden je Sende-Zyklus). |
-| INTENSITY | Helligkeit | integer | Zuletzt gesendete Helligkeit in Prozent. Die 8 Stufen erscheinen als 13, 25, 38, 50, 63, 75, 88 und 100 %. Ein Wert wird auf die nächsthöhere Stufe aufgerundet, 0 % schaltet aus. Einschalten ohne Stufe lässt die Helligkeit unverändert. |
+| INTENSITY | Helligkeit | integer | Zuletzt gesendete Dimmstufe `0`–`8` (nur Dimmer mit festen Stufen). Die Visualisierungen zeigen sie als Prozentwert (z. B. Stufe 4 = 50 %). `0` schaltet aus. Einschalten ohne Stufe lässt den Wert unverändert. |
+| DIM_CYCLE | Dimmen | integer | Dimmzyklus, nur Dimmer ohne feste Stufen: `0` = Stoppen, `1` = Starten. Zeigt den zuletzt gesendeten Befehl. Ist der Wert bereits gesetzt, wird nichts gesendet. Ausschalten setzt ihn auf `0`. |
 
 ## 6. Visualisierung
 
@@ -131,7 +140,7 @@ bool ELRO_SendDim(integer $InstanzID, integer $Stufe);
 Dimmt auf eine der 8 Helligkeitsstufen.
 
 - `$InstanzID`: ID der Geräte-Instanz.
-- `$Stufe`: `1` bis `8`, `0` schaltet aus. Andere Werte werden mit einer Fehlermeldung abgelehnt. Welche Stufe die hellste ist, ist noch nicht an einem Gerät geprüft (vermutlich `8`).
+- `$Stufe`: `1` bis `8`, `0` schaltet aus. Andere Werte werden mit einer Fehlermeldung abgelehnt. Welche Stufe die hellste ist, ist noch nicht an einem Gerät geprüft (vermutlich `8`). Dimmer ohne feste Stufen (z. B. HE878) schalten bei einer Stufe nur auf volle Helligkeit; ist „Dimmer kennt feste Dimmstufen“ abgewählt, werden Stufen `1` bis `8` mit einer Fehlermeldung abgelehnt.
 - Rückgabe wie bei `ELRO_SendSwitch`.
 
 **Beispiel:**
@@ -139,6 +148,24 @@ Dimmt auf eine der 8 Helligkeitsstufen.
 ```php
 // Auf Stufe 4 dimmen (Anzeige 50 %)
 ELRO_SendDim(12345, 4);
+```
+
+```php
+bool ELRO_SendDimCycle(integer $InstanzID);
+```
+
+Startet bzw. stoppt den Dimmzyklus (Dimmer ohne feste Stufen, z. B. HE878). Gesendet wird ein EIN-Telegramm: Bei eingeschaltetem Dimmer startet das erste den Zyklus, das nächste stoppt ihn.
+
+- `$InstanzID`: ID der Geräte-Instanz.
+- Rückgabe wie bei `ELRO_SendSwitch`. Ist der Dimmer laut Statusvariable aus, wird nichts gesendet und eine Fehlermeldung ausgegeben.
+
+**Beispiel:**
+
+```php
+// Dimmzyklus starten, nach 3 Sekunden anhalten
+ELRO_SendDimCycle(12345);
+sleep(3);
+ELRO_SendDimCycle(12345);
 ```
 
 ## 8. Aktionen

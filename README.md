@@ -56,7 +56,7 @@ Der Stick beherrscht mehrere Funkprotokolle. Die Library nutzt zwei davon:
 - **AnBan** für selbstlernende ELRO / Home Easy Aktoren und Dimmer.
 
 > [!NOTE]
-> Die Module für selbstlernende Aktoren und Dimmer sind aus der Hersteller-Software des Sticks abgeleitet und noch nicht mit einem echten Gerät getestet.
+> Die Module für selbstlernende Aktoren und Dimmer sind aus der Hersteller-Software des Sticks abgeleitet. Geprüft sind Anlernen, Schalten und Dimmzyklus mit dem Steckdosen-Dimmer HE878; Dimmen in festen Stufen ist noch nicht mit einem echten Gerät getestet.
 
 ### Zur Integration von Geräten
 
@@ -129,7 +129,7 @@ Selbstlernende Schaltaktoren von ELRO / Home Easy (Protokoll AnBan). Der Aktor l
 
 ### [ELRO Dimmer (selbstlernend)](ELRODimmerAnBan/)
 
-Selbstlernende Dimmer von ELRO / Home Easy (Protokoll AnBan) mit 8 Helligkeitsstufen.
+Selbstlernende Dimmer von ELRO / Home Easy (Protokoll AnBan), je nach Gerät mit 8 Helligkeitsstufen oder per Dimmzyklus (z. B. HE878).
 
 ## 5. Anhang
 
@@ -146,6 +146,25 @@ Selbstlernende Dimmer von ELRO / Home Easy (Protokoll AnBan) mit 8 Helligkeitsst
 | ELRO Dimmer (selbstlernend)       | Gerät | {1DC3DF3B-F89A-4DF6-B4EF-BED02201C556} |
 
 ### 2. Changelog
+
+**Version 6.01:**  
+
+> [!IMPORTANT]
+>
+> - ELRO Dimmer (selbstlernend): Bei Dimmern ohne feste Stufen (z. B. HE878) startet bzw. stoppt jedes Einschalten bei bereits eingeschaltetem Dimmer den Dimmzyklus. Das ist ein Verhalten des Dimmers.
+> - ELRO Dimmer (selbstlernend): Die Statusvariable „Helligkeit“ enthält jetzt die Dimmstufe `0`–`8` statt eines Prozentwerts; die Visualisierungen zeigen weiterhin Prozent. Skripte und Ablaufpläne, die die Variable per `RequestAction` mit Prozentwerten schalten oder ihren Wert lesen, auf Stufen umstellen.
+
+**Neue Funktionen und Aktionen:**  
+
+- ELRO Dimmer (selbstlernend): `ELRO_SendDimCycle` (Dimmzyklus starten/stoppen)  
+
+**Neue Statusvariablen:**  
+
+- ELRO Dimmer (selbstlernend): „Dimmen“ (Dimmzyklus starten/stoppen)  
+
+**Geändertes Verhalten:**  
+
+- ELRO Dimmer (selbstlernend): Neue Einstellung „Dimmer kennt feste Dimmstufen“. Abgewählt (z. B. für den HE878) entfällt die Statusvariable „Helligkeit“, Stufenbefehle werden abgelehnt.  
 
 **Version 6.00:**  
 
